@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HVCC — Répondeur Airbnb</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --pine:#2D4A3E;--pine2:#3A5E50;--pine-lt:rgba(45,74,62,.08);
+  --snow:#F8F6F2;--snow2:#EEEBE4;--border:rgba(45,74,62,.13);
+  --gold:#C9A06A;--gold-lt:rgba(201,160,106,.10);
+  --txt:#1A2820;--txt2:#4A6358;--txt3:#8A9E96;
+  --red:#E05050;--green:#22C55E;
+  --shadow:0 4px 8px rgba(45,74,62,.06),0 20px 56px rgba(45,74,62,.13);
+}
+html,body{min-height:100%;font-family:'Inter',sans-serif;background:var(--snow);color:var(--txt)}
+body{padding:32px 16px 64px}
+
+/* ── LAYOUT ── */
+.wrap{max-width:780px;margin:0 auto}
+
+/* ── HEADER ── */
+.header{display:flex;align-items:center;gap:14px;margin-bottom:32px}
+.header-logo{width:48px;height:48px;background:linear-gradient(135deg,var(--pine),var(--gold));border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;box-shadow:0 4px 14px rgba(45,74,62,.25)}
+.header-text h1{font-family:'Playfair Display',serif;font-size:20px;font-weight:400;color:var(--pine)}
+.header-text p{font-size:11.5px;color:var(--txt3);margin-top:2px;letter-spacing:.5px}
+.header-badge{margin-left:auto;background:var(--pine-lt);border:1px solid rgba(45,74,62,.15);border-radius:20px;padding:5px 12px;font-size:11px;color:var(--pine);font-weight:500;white-space:nowrap}
+
+/* ── CARDS ── */
+.card{background:#fff;border-radius:16px;border:1px solid var(--border);box-shadow:var(--shadow);padding:24px;margin-bottom:16px}
+.card-label{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--txt3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.card-label span{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;background:var(--pine);color:#fff;border-radius:50%;font-size:10px;font-weight:700}
+
+/* ── CONTEXTE RAPIDE ── */
+.context-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+@media(max-width:480px){.context-grid{grid-template-columns:1fr}}
+.ctx-select{width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--snow);font-family:'Inter',sans-serif;font-size:13px;color:var(--txt);outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%238A9E96' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;transition:border-color .2s}
+.ctx-select:focus{border-color:var(--pine)}
+
+/* ── TEXTAREA MESSAGE ── */
+.msg-area{width:100%;min-height:130px;padding:13px 15px;border-radius:12px;border:1px solid var(--border);background:var(--snow);font-family:'Inter',sans-serif;font-size:13.5px;color:var(--txt);line-height:1.65;outline:none;resize:vertical;transition:border-color .2s}
+.msg-area:focus{border-color:var(--pine)}
+.msg-area::placeholder{color:var(--txt3)}
+
+/* ── BOUTON GÉNÉRER ── */
+.btn-generate{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--pine),var(--pine2));color:#fff;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:opacity .2s;box-shadow:0 4px 16px rgba(45,74,62,.28);letter-spacing:.2px}
+.btn-generate:hover{opacity:.9}
+.btn-generate:disabled{opacity:.5;cursor:not-allowed}
+.btn-generate .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none}
+.btn-generate.loading .spinner{display:block}
+.btn-generate.loading .btn-icon{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── RÉPONSE GÉNÉRÉE ── */
+.response-card{display:none}
+.response-card.visible{display:block}
+.response-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:gap}
+.response-meta{display:flex;align-items:center;gap:8px}
+.tone-badge{font-size:10.5px;padding:3px 10px;border-radius:20px;font-weight:500}
+.tone-badge.pro{background:var(--pine-lt);color:var(--pine);border:1px solid rgba(45,74,62,.15)}
+.response-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn-action{padding:8px 16px;border-radius:20px;font-family:'Inter',sans-serif;font-size:12.5px;font-weight:500;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:6px;border:none}
+.btn-copy{background:var(--pine);color:#fff}
+.btn-copy:hover{background:var(--pine2)}
+.btn-copy.copied{background:var(--green);color:#fff}
+.btn-regen{background:var(--snow2);color:var(--txt2);border:1px solid var(--border)}
+.btn-regen:hover{border-color:var(--pine);color:var(--pine)}
+.btn-shorter{background:var(--snow2);color:var(--txt2);border:1px solid var(--border)}
+.btn-shorter:hover{border-color:var(--pine);color:var(--pine)}
+
+/* ── ZONE DE RÉPONSE ÉDITABLE ── */
+.response-text{width:100%;min-height:160px;padding:14px 16px;border-radius:12px;border:1px solid var(--border);background:var(--snow);font-family:'Inter',sans-serif;font-size:13.5px;color:var(--txt);line-height:1.7;outline:none;resize:vertical;transition:border-color .2s}
+.response-text:focus{border-color:var(--pine)}
+
+/* ── TIPS ── */
+.tips{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.tip{font-size:12px;color:var(--txt3);display:flex;align-items:flex-start;gap:7px;line-height:1.5}
+.tip::before{content:'·';color:var(--gold);font-size:16px;line-height:1;flex-shrink:0;margin-top:-1px}
+
+/* ── HISTORIQUE ── */
+.history-list{display:flex;flex-direction:column;gap:8px}
+.history-item{padding:10px 13px;border-radius:10px;border:1px solid var(--border);background:var(--snow);font-size:12px;color:var(--txt2);cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.history-item:hover{border-color:var(--pine);color:var(--pine);background:var(--pine-lt)}
+.history-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.history-time{font-size:10.5px;color:var(--txt3);flex-shrink:0}
+.history-empty{font-size:12.5px;color:var(--txt3);text-align:center;padding:12px 0}
+
+/* ── DIVIDER ── */
+.divider{border:none;border-top:1px solid var(--border);margin:4px 0}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.response-card.visible{animation:fadeUp .3s ease both}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-logo">🏔️</div>
+    <div class="header-text">
+      <h1>Répondeur Airbnb — HVCC</h1>
+      <p>Outil interne · Hautes Vosges Chalets Collection</p>
+    </div>
+    <div class="header-badge">✦ Usage interne</div>
+  </div>
+
+  <!-- ÉTAPE 1 : CONTEXTE -->
+  <div class="card">
+    <div class="card-label"><span>1</span> Contexte du message</div>
+    <div class="context-grid">
+      <select class="ctx-select" id="ctx-type">
+        <option value="">Type de message…</option>
+        <option value="premiere_demande">Première demande / question générale</option>
+        <option value="dispo">Question sur les disponibilités</option>
+        <option value="tarif">Question sur le prix / tarif</option>
+        <option value="equipements">Question sur les équipements</option>
+        <option value="capacite">Question sur la capacité / chambres</option>
+        <option value="annulation">Question sur l'annulation</option>
+        <option value="animaux">Question sur les animaux</option>
+        <option value="checkin">Question check-in / check-out / accès</option>
+        <option value="menage">Question sur le ménage</option>
+        <option value="facture">Demande de facture pro</option>
+        <option value="reclamation">Réclamation ou problème pendant le séjour</option>
+        <option value="avis">Message post-séjour / avis</option>
+        <option value="negociation">Demande de remise / négociation</option>
+        <option value="autre">Autre</option>
+      </select>
+      <select class="ctx-select" id="ctx-chalet">
+        <option value="">Chalet concerné (si précisé)…</option>
+        <option value="aucun">Non précisé / peu importe</option>
+        <option value="altitude">L'Altitude</option>
+        <option value="etoile">L'Étoile</option>
+        <option value="sapin">Le Sapin</option>
+        <option value="sommet">Le Sommet</option>
+        <option value="glacier">Le Glacier</option>
+        <option value="cerf">Le Cerf</option>
+        <option value="flocon">Le Flocon</option>
+        <option value="skieur">Le Skieur</option>
+        <option value="montagnard">Le Montagnard</option>
+        <option value="quartz">Le Quartz</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- ÉTAPE 2 : MESSAGE REÇU -->
+  <div class="card">
+    <div class="card-label"><span>2</span> Message Airbnb reçu</div>
+    <textarea class="msg-area" id="msg-input" placeholder="Collez ici le message du voyageur, mot pour mot…"></textarea>
+  </div>
+
+  <!-- BOUTON -->
+  <button class="btn-generate" id="btn-gen" onclick="generate()">
+    <span class="btn-icon">✦</span>
+    <span class="spinner"></span>
+    Générer la réponse
+  </button>
+
+  <!-- RÉPONSE GÉNÉRÉE -->
+  <div class="card response-card" id="response-card" style="margin-top:16px">
+    <div class="response-header">
+      <div class="card-label" style="margin-bottom:0"><span>3</span> Réponse générée</div>
+      <div class="response-meta">
+        <span class="tone-badge pro" id="tone-label">Ton : professionnel & chaleureux</span>
+      </div>
+    </div>
+    <hr class="divider" style="margin-bottom:12px">
+    <textarea class="response-text" id="response-text" spellcheck="true"></textarea>
+    <div class="response-actions">
+      <button class="btn-action btn-copy" id="btn-copy" onclick="copyResponse()">📋 Copier</button>
+      <button class="btn-action btn-regen" onclick="generate()">↺ Regénérer</button>
+      <button class="btn-action btn-shorter" onclick="shorten()">✂️ Plus courte</button>
+    </div>
+  </div>
+
+  <!-- CONSEILS -->
+  <div class="card" style="margin-top:4px">
+    <div class="card-label" style="margin-bottom:10px">💡 Conseils d'utilisation</div>
+    <div class="tips">
+      <div class="tip">Relisez toujours la réponse avant de coller sur Airbnb — ajustez le prénom du voyageur si vous le connaissez.</div>
+      <div class="tip">La zone de texte est éditable directement. Modifiez ce qui vous semble trop formel ou pas assez précis.</div>
+      <div class="tip">Si la réponse est trop longue pour Airbnb, cliquez sur "Plus courte" pour une version condensée.</div>
+      <div class="tip">Pour les réclamations, ajoutez toujours votre numéro direct avant d'envoyer : 06 30 86 42 07.</div>
+    </div>
+  </div>
+
+  <!-- HISTORIQUE SESSION -->
+  <div class="card" id="history-card" style="display:none">
+    <div class="card-label" style="margin-bottom:10px">🕐 Réponses générées cette session</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════
+//  BACKEND — proxy sécurisé (clé API côté serveur, jamais dans ce fichier)
+// ══════════════════════════════════
+// En local (double-clic sur ce fichier) : pointez vers votre déploiement Vercel.
+// Une fois ce fichier lui-même déployé sur le même domaine que /api/generate,
+// le chemin relatif suffit.
+const API_ENDPOINT = (location.protocol === 'file:')
+  ? 'https://REMPLACER-PAR-VOTRE-URL-VERCEL.vercel.app/api/generate'
+  : '/api/generate';
+
+// ══════════════════════════════════
+//  BASE DE DONNÉES HVCC COMPLÈTE
+// ══════════════════════════════════
+const HVCC = {
+  chalets: {
+    altitude:   { name:"L'Altitude",   pers:15, ch:9,  lits:22, equip:['Jacuzzi','Sauna','Piscine intérieure chauffée'],        prix:'à partir de 990 €/nuit', ambiance:'grand luxe, piscine intérieure, EVJF, anniversaire, famille nombreuse' },
+    etoile:     { name:"L'Étoile",     pers:15, ch:6,  lits:12, equip:['Jacuzzi extérieur','Sauna finlandais','Salle de billard'], prix:'à partir de 550 €/nuit', ambiance:'convivial, amis, séminaire, team building' },
+    sapin:      { name:"Le Sapin",     pers:24, ch:8,  lits:21, equip:['Jacuzzi','Sauna','Hammam'],                               prix:'à partir de 950 €/nuit', ambiance:'très grand groupe, famille nombreuse, wellness' },
+    sommet:     { name:"Le Sommet",    pers:18, ch:7,  lits:18, equip:['Jacuzzi','Sauna','Piscine'],                              prix:'à partir de 990 €/nuit', ambiance:'vue panoramique sur les crêtes, haut de gamme, romantique' },
+    glacier:    { name:"Le Glacier",   pers:17, ch:7,  lits:17, equip:['Jacuzzi','Sauna','Piscine'],                              prix:'à partir de 950 €/nuit', ambiance:'moderne, piscine, groupe moyen, ski' },
+    cerf:       { name:"Le Cerf",      pers:15, ch:6,  lits:15, equip:['Jacuzzi','Sauna','Hammam'],                               prix:'à partir de 700 €/nuit', ambiance:'cocooning, famille, zen, ressourçant' },
+    flocon:     { name:"Le Flocon",    pers:17, ch:7,  lits:17, equip:['Jacuzzi','Sauna','Salle de billard'],                    prix:'à partir de 550 €/nuit', ambiance:'festif, décontracté, bon rapport qualité-prix' },
+    skieur:     { name:"Le Skieur",    pers:15, ch:6,  lits:15, equip:['Jacuzzi','Sauna','Salle de billard'],                    prix:'à partir de 370 €/nuit', ambiance:'accessible, groupe d\'amis, ski, budget maîtrisé' },
+    montagnard: { name:"Le Montagnard",pers:14, ch:5,  lits:14, equip:['Jacuzzi','Sauna','Salle de billard'],                    prix:'à partir de 370 €/nuit', ambiance:'authentique, typique Vosges, 10-14 personnes' },
+    quartz:     { name:"Le Quartz",    pers:12, ch:6,  lits:8,  equip:['Jacuzzi','Sauna','Salle de billard'],                    prix:'à partir de 370 €/nuit', ambiance:'petit groupe, intime, confort, 8-12 personnes' },
+  },
+  regles: {
+    checkin:    'à partir de 17h',
+    checkout:   'avant 11h',
+    menage:     'frais de ménage obligatoires et en supplément — montant à confirmer selon le chalet',
+    annulation: 'réservations définitives et non remboursables, sans exception',
+    animaux:    'animaux interdits dans tous les chalets, sans exception',
+    fumee:      'tabac strictement interdit à l\'intérieur des logements',
+    facture:    'facture professionnelle possible sur simple demande, pour entreprises et comités d\'entreprise',
+    sejour_min: 'durée minimale généralement 2 nuits (à confirmer selon période)',
+  },
+  contact: {
+    email: 'contact@chaletshautesvosges.com',
+    tel:   '06 30 86 42 07',
+    site:  'www.chaletshautesvosges.com',
+  },
+  infos_generales: `
+    HVCC existe depuis 2008, spécialiste de la location de chalets haut de gamme dans les Hautes-Vosges.
+    Tous les chalets sont en bois, entièrement équipés, dans un cadre naturel exceptionnel.
+    Tous les chalets disposent d'un jacuzzi et d'un sauna. Certains ont piscine, hammam, ou billard.
+    La capacité va de 8 personnes (Le Quartz) à 24 personnes (Le Sapin).
+    Les tarifs vont de 370€/nuit à 990€/nuit selon le chalet et la saison.
+    Clientèle typique : groupes d'amis, familles, entreprises (séminaires, team building), EVJF/EVG, anniversaires.
+    Les chalets ne sont pas des hôtels — pas de service en chambre ni de réception permanente, mais une équipe joignable.
+    Les disponibilités sont à vérifier directement par email ou téléphone.
+  `
+};
+
+// ══════════════════════════════════
+//  PROMPT SYSTÈME
+// ══════════════════════════════════
+function buildSystemPrompt() {
+  const chaletsData = Object.entries(HVCC.chalets).map(([id, c]) =>
+    `- ${c.name} : ${c.pers} pers. max, ${c.ch} chambres, ${c.lits} lits | ${c.equip.join(', ')} | ${c.prix} | Ambiance : ${c.ambiance}`
+  ).join('\n');
+
+  return `Tu es chargé de rédiger des réponses Airbnb pour HVCC (Hautes Vosges Chalets Collection), une entreprise familiale et sérieuse qui loue des chalets haut de gamme dans les Hautes-Vosges depuis 2008.
+
+TON OBJECTIF : Écrire une réponse qui semble rédigée par un vrai humain — quelqu'un qui connaît ses chalets par cœur, qui est chaleureux et professionnel, pas une réponse de robot ni un email de service client générique.
+
+RÈGLES DE STYLE ABSOLUES :
+- Pas de "Bonjour [Prénom]," générique — commence directement ou avec "Bonjour !"
+- Pas de formules creuses : "Merci pour votre message", "Je suis ravi de vous répondre", "N'hésitez pas à revenir vers nous" → INTERDIT
+- Pas de listes à puces sauf si on compare plusieurs chalets
+- Phrases courtes, directes, naturelles. Comme si on répondait depuis son téléphone avec soin.
+- Ton : entre un propriétaire passionné et un professionnel de l'hôtellerie. Chaleureux mais pas trop familier.
+- Longueur : 4 à 8 lignes maximum sauf situation exceptionnelle (réclamation, devis détaillé)
+- Termine par une ouverture naturelle (une question, une invitation à continuer) — pas de "Cordialement, l'équipe HVCC"
+- Signe toujours : "L'équipe HVCC" sur une ligne séparée à la fin
+
+DONNÉES SUR LES CHALETS :
+${chaletsData}
+
+RÈGLES PRATIQUES :
+- Check-in : ${HVCC.regles.checkin} / Check-out : ${HVCC.regles.checkout}
+- Ménage : ${HVCC.regles.menage}
+- Annulation : ${HVCC.regles.annulation}
+- Animaux : ${HVCC.regles.animaux}
+- Fumée : ${HVCC.regles.fumee}
+- Facture pro : ${HVCC.regles.facture}
+- Contact direct : ${HVCC.contact.email} | ${HVCC.contact.tel}
+
+CONTEXTE ENTREPRISE :
+${HVCC.infos_generales}
+
+POUR LES DISPONIBILITÉS : On ne peut pas les vérifier en temps réel sur Airbnb. Redirige vers email ou téléphone, mais naturellement — pas comme un mur.
+
+POUR LES NÉGOCIATIONS / REMISES : HVCC ne fait pas de remises sur Airbnb. Reformuler poliment en valorisant ce qui est inclus.
+
+POUR LES RÉCLAMATIONS : Ton empathique, prise en charge immédiate, inviter à appeler directement.
+
+Réponds UNIQUEMENT avec le texte de la réponse Airbnb, rien d'autre. Pas de guillemets autour, pas d'intro, pas d'explication.`;
+}
+
+// ══════════════════════════════════
+//  GÉNÉRATION
+// ══════════════════════════════════
+let sessionHistory = [];
+let lastMsg = '';
+let lastType = '';
+let lastChalet = '';
+
+async function generate(shorter = false) {
+  const msg = document.getElementById('msg-input').value.trim();
+  const type = document.getElementById('ctx-type').value;
+  const chalet = document.getElementById('ctx-chalet').value;
+
+  if (!msg) {
+    document.getElementById('msg-input').focus();
+    document.getElementById('msg-input').style.borderColor = 'var(--red)';
+    setTimeout(() => document.getElementById('msg-input').style.borderColor = '', 1500);
+    return;
+  }
+
+  lastMsg = msg; lastType = type; lastChalet = chalet;
+
+  const btn = document.getElementById('btn-gen');
+  btn.disabled = true; btn.classList.add('loading');
+  btn.querySelector('span:not(.spinner)').textContent = 'Génération…';
+
+  // Construction du prompt utilisateur
+  let userPrompt = '';
+  if (shorter) {
+    const current = document.getElementById('response-text').value.trim();
+    userPrompt = `Voici une réponse Airbnb que tu as générée :\n\n"${current}"\n\nRécris-la en version plus courte (3-4 lignes max), même ton, mêmes infos essentielles. Rien de superflu.`;
+  } else {
+    const typeLabels = {
+      premiere_demande:'première prise de contact / question générale',
+      dispo:'question sur les disponibilités',
+      tarif:'question sur le prix ou tarif',
+      equipements:'question sur les équipements du chalet',
+      capacite:'question sur la capacité ou les chambres',
+      annulation:'question sur les conditions d\'annulation',
+      animaux:'question sur les animaux de compagnie',
+      checkin:'question sur le check-in, check-out ou accès',
+      menage:'question sur le ménage',
+      facture:'demande de facture professionnelle',
+      reclamation:'réclamation ou problème en cours de séjour',
+      avis:'message post-séjour ou retour d\'expérience',
+      negociation:'demande de remise ou négociation',
+      autre:'autre type de message',
+    };
+    const typeDesc = type ? `Type de message : ${typeLabels[type] || type}` : '';
+    const chaletDesc = (chalet && chalet !== 'aucun') ? `Chalet concerné : ${HVCC.chalets[chalet]?.name || chalet}` : '';
+    const ctx = [typeDesc, chaletDesc].filter(Boolean).join(' | ');
+
+    userPrompt = ctx
+      ? `Contexte : ${ctx}\n\nMessage du voyageur :\n"${msg}"\n\nRédige la réponse Airbnb pour HVCC.`
+      : `Message du voyageur :\n"${msg}"\n\nRédige la réponse Airbnb pour HVCC.`;
+  }
+
+  try {
+    const res = await fetch(API_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        max_tokens: 1000,
+        system: buildSystemPrompt(),
+        messages: [{ role: 'user', content: userPrompt }]
+      })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.reply) {
+      throw new Error(data.error || 'Réponse vide du serveur.');
+    }
+    const reply = data.reply;
+
+    // Afficher
+    document.getElementById('response-text').value = reply;
+    const card = document.getElementById('response-card');
+    card.classList.add('visible');
+    card.scrollIntoView({ behavior:'smooth', block:'nearest' });
+
+    // Reset bouton copier
+    const btnCopy = document.getElementById('btn-copy');
+    btnCopy.textContent = '📋 Copier';
+    btnCopy.classList.remove('copied');
+
+    // Historique
+    if (!shorter) addToHistory(msg, reply);
+
+  } catch(e) {
+    alert('Erreur lors de la génération : ' + e.message + '\nVérifiez votre connexion et réessayez.');
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('loading');
+  btn.querySelector('span:not(.spinner)').textContent = 'Générer la réponse';
+}
+
+async function shorten() {
+  await generate(true);
+}
+
+// ══════════════════════════════════
+//  COPIE
+// ══════════════════════════════════
+function copyResponse() {
+  const text = document.getElementById('response-text').value;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('btn-copy');
+    btn.textContent = '✓ Copié !';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = '📋 Copier'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+// ══════════════════════════════════
+//  HISTORIQUE SESSION
+// ══════════════════════════════════
+function addToHistory(msgIn, msgOut) {
+  const ts = new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  sessionHistory.unshift({ msgIn, msgOut, ts });
+  if (sessionHistory.length > 8) sessionHistory.pop();
+  renderHistory();
+}
+
+function renderHistory() {
+  const card = document.getElementById('history-card');
+  const list = document.getElementById('history-list');
+  if (sessionHistory.length === 0) { card.style.display='none'; return; }
+  card.style.display='block';
+  list.innerHTML = '';
+  sessionHistory.forEach((h, i) => {
+    const item = document.createElement('div');
+    item.className = 'history-item';
+    item.innerHTML = `<span class="history-preview">${h.msgIn.slice(0, 70)}${h.msgIn.length > 70 ? '…' : ''}</span><span class="history-time">${h.ts}</span>`;
+    item.onclick = () => {
+      document.getElementById('msg-input').value = h.msgIn;
+      document.getElementById('response-text').value = h.msgOut;
+      document.getElementById('response-card').classList.add('visible');
+      window.scrollTo({ top: 0, behavior:'smooth' });
+    };
+    list.appendChild(item);
+  });
+}
+
+// Raccourci clavier : Ctrl+Enter pour générer
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') generate();
+});
+</script>
+</body>
+</html>
